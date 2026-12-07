@@ -52,11 +52,22 @@ jobs:
             rm -f test/widget_test.dart
           fi
 
+      - name: Get packages
+        run: |
+          flutter config --no-enable-swift-package-manager
+          flutter pub get
+
       - name: iOS settings (min version + permissions)
         run: |
+          set -e
+          # يولّد Podfile وإعدادات Xcode بدون بناء كامل
+          [ -f ios/Podfile ] || flutter build ios --config-only --no-codesign
           # ML Kit يحتاج iOS 15.5 أو أعلى
-          sed -i '' "s/^# *platform :ios.*/platform :ios, '15.5'/" ios/Podfile
-          grep -q "^platform :ios" ios/Podfile || sed -i '' "1s/^/platform :ios, '15.5'\n/" ios/Podfile
+          if grep -qE "^#? *platform :ios" ios/Podfile; then
+            sed -i '' -E "s/^#? *platform :ios.*/platform :ios, '15.5'/" ios/Podfile
+          else
+            printf "platform :ios, '15.5'\n%s" "$(cat ios/Podfile)" > ios/Podfile
+          fi
           sed -i '' "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.5;/g" ios/Runner.xcodeproj/project.pbxproj
           P=ios/Runner/Info.plist
           add() { /usr/libexec/PlistBuddy -c "Delete :$1" "$P" 2>/dev/null || true; /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$P"; }
@@ -67,10 +78,7 @@ jobs:
           add NSPhotoLibraryUsageDescription "لاختيار صور التطور وورقة InBody"
           add NSHealthShareUsageDescription "لقراءة النوم وHRV من ساعتك وحساب جاهزيتك"
           add NSHealthUpdateUsageDescription "لحفظ بيانات التمرين"
-          /usr/libexec/PlistBuddy -c "Print" "$P" | head -60
-
-      - name: Get packages
-        run: flutter pub get
+          echo "--- Podfile ---"; cat ios/Podfile
 
       - name: Analyze (errors only)
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
