@@ -1,0 +1,12 @@
+fastapi==0.115.*
+uvicorn[standard]==0.32.*
+sqlalchemy[asyncio]==2.0.*
+asyncpg==0.30.*
+pydantic==2.*
+pydantic-settings==2.*
+pyjwt==2.*
+passlib[bcrypt]==1.7.*
+livekit-api==0.8.*
+alembic==1.14.*
+httpx==0.28.*
+pytest==8.*

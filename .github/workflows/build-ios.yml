@@ -1,0 +1,59 @@
+# يبني ملف IPA غير موقّع (unsigned) لتطبيق المدرب والمتدرب على جهاز Mac من GitHub.
+# التوقيع يسويه برنامج التثبيت عندك (Sideloadly / eSign / AltStore ...).
+# لربط التطبيق بالسيرفر: Settings > Secrets and variables > Actions > Variables > API_URL
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [coach_app, trainee_app]
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate iOS project (first time only)
+        run: |
+          if [ ! -d ios ]; then
+            flutter create . --org com.forma --project-name ${{ matrix.app }} --platforms ios
+            rm -f test/widget_test.dart
+          fi
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Build (no codesign)
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -n "$API_URL" ]; then
+            flutter build ios --release --no-codesign --dart-define=API_URL="$API_URL"
+          else
+            flutter build ios --release --no-codesign
+          fi
+
+      - name: Package IPA
+        run: |
+          rm -rf Payload && mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry "${{ matrix.app }}.ipa" Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-ipa
+          path: apps/${{ matrix.app }}/${{ matrix.app }}.ipa
+          retention-days: 14

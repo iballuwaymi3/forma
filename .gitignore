@@ -1,0 +1,10 @@
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec.lock
+__pycache__/
+.venv/
+backend/.env
+*.ipa
+Payload/
