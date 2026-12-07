@@ -6,8 +6,7 @@ pydantic==2.*
 pydantic-settings==2.*
 pyjwt==2.*
 passlib[bcrypt]==1.7.*
-livekit-api==0.8.*
-alembic==1.14.*
+bcrypt==4.0.1
+livekit-api>=0.8
 httpx==0.28.*
-pytest==8.*
 python-multipart==0.0.*

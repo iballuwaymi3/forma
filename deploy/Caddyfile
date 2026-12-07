@@ -1,0 +1,8 @@
+# شهادات HTTPS مجانية تلقائية (Let's Encrypt)
+{$DOMAIN} {
+	reverse_proxy api:8000
+}
+
+lk.{$DOMAIN} {
+	reverse_proxy livekit:7880
+}
