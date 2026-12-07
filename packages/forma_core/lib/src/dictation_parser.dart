@@ -46,7 +46,7 @@ String normalizeArabic(String input) {
 }
 
 const _num = r'(\d+(?:\.\d+)?)';
-const _range = r'(\d+(?:\s*(?:-|الى|لـ|ل)\s*\d+)?)';
+const _range = r'(\d+(?:\s*(?:-|الي|الى|لـ|ل)\s*\d+)?)';
 
 DictationResult parseDictation(String text, List<Exercise> catalog) {
   final s = normalizeArabic(text);
@@ -70,7 +70,7 @@ DictationResult parseDictation(String text, List<Exercise> catalog) {
   String? reps;
   final repsM = RegExp('$_range\\s*(?:تكرار|تكرارات|عده|عدات|ريب|ريبات|reps?)').firstMatch(s);
   if (repsM != null) {
-    reps = repsM.group(1)!.replaceAll(RegExp(r'\s*(?:الى|لـ|ل)\s*'), '-').replaceAll(' ', '');
+    reps = repsM.group(1)!.replaceAll(RegExp(r'\s*(?:الي|الى|لـ|ل)\s*'), '-').replaceAll(' ', '');
   }
 
   double? weight;
