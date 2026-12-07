@@ -16,6 +16,9 @@ concurrency:
   group: ios-build
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   test-core:
     runs-on: ubuntu-latest
@@ -110,3 +113,21 @@ jobs:
           name: ${{ matrix.app }}-ipa
           path: apps/${{ matrix.app }}/${{ matrix.app }}.ipa
           retention-days: 14
+
+  publish:
+    needs: ios
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish to the "latest" release (public download links)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          ls -la out
+          gh release view latest --repo "$REPO" >/dev/null 2>&1 || \
+            gh release create latest --repo "$REPO" --title "FORMA — آخر نسخة" --notes "يتحدث تلقائياً مع كل بناء" --prerelease
+          gh release upload latest out/*.ipa --repo "$REPO" --clobber
