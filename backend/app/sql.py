@@ -18,7 +18,7 @@ LEFT JOIN LATERAL (
     FROM nutrition_daily_logs nl
     WHERE nl.trainee_id = u.id AND nl.log_date > :today - 7 AND nl.log_date <= :today
 ) n ON true
-WHERE tp.coach_id = :coach AND tp.is_active
+WHERE tp.coach_id = :coach AND tp.is_active AND (tp.access_ends_on IS NULL OR tp.access_ends_on >= :today)
 ORDER BY r.score ASC NULLS FIRST, u.full_name
 """
 
@@ -71,7 +71,7 @@ SET protein_g = EXCLUDED.protein_g, carbs_g = EXCLUDED.carbs_g, fat_g = EXCLUDED
 """
 
 COUNT_ACTIVE_TRAINEES = """
-SELECT count(*) FROM trainee_profiles WHERE coach_id = :coach AND is_active
+SELECT count(*) FROM trainee_profiles tp WHERE tp.coach_id = :coach AND tp.is_active AND (tp.access_ends_on IS NULL OR tp.access_ends_on >= :today)
 """
 
 FOUNDER_REFERRALS = """
@@ -159,4 +159,53 @@ FROM trainee_profiles WHERE user_id = :trainee
 TODAY_NUTRITION = """
 SELECT protein_g, carbs_g, fat_g, calories, water_ml FROM nutrition_daily_logs
 WHERE trainee_id = :trainee AND log_date = :today
+"""
+
+TRAINEE_ACCESS = """
+SELECT (tp.is_active AND (tp.access_ends_on IS NULL OR tp.access_ends_on >= :today)) AS active, tp.access_ends_on, tp.ended_at, u.full_name AS coach_name, tp.coach_id
+FROM trainee_profiles tp LEFT JOIN users u ON u.id = tp.coach_id
+WHERE tp.user_id = :trainee
+"""
+
+ARCHIVED_TRAINEES = """
+SELECT u.id, u.full_name, tp.sessions_used, tp.sessions_total, tp.ended_at, tp.access_ends_on
+FROM trainee_profiles tp JOIN users u ON u.id = tp.user_id
+WHERE tp.coach_id = :coach AND NOT (tp.is_active AND (tp.access_ends_on IS NULL OR tp.access_ends_on >= :today))
+ORDER BY COALESCE(tp.ended_at::date, tp.access_ends_on) DESC NULLS LAST
+"""
+
+CREATE_INVITE = """
+INSERT INTO invites (code, coach_id, access_days, expires_at)
+VALUES (:code, :coach, :days, now() + interval '7 days')
+RETURNING expires_at
+"""
+
+LOCK_INVITE = """
+SELECT coach_id, access_days FROM invites
+WHERE code = :code AND used_by IS NULL AND expires_at > now()
+FOR UPDATE
+"""
+
+LOGIN_TAKEN = "SELECT 1 FROM users WHERE email = :email OR phone = :phone"
+
+CREATE_TRAINEE_USER = """
+INSERT INTO users (role, email, phone, full_name, password_hash)
+VALUES ('trainee', :email, :phone, :name, :hash) RETURNING id
+"""
+
+CREATE_TRAINEE_PROFILE = """
+INSERT INTO trainee_profiles (user_id, coach_id, gender, access_ends_on)
+VALUES (:trainee, :coach, CAST(:gender AS gender), CAST(:ends AS date))
+"""
+
+USE_INVITE = "UPDATE invites SET used_by = :trainee, used_at = now() WHERE code = :code"
+
+END_TRAINEE = """
+UPDATE trainee_profiles SET is_active = false, ended_at = now()
+WHERE user_id = :trainee AND coach_id = :coach
+"""
+
+REACTIVATE_TRAINEE = """
+UPDATE trainee_profiles SET is_active = true, ended_at = NULL, access_ends_on = CAST(:ends AS date)
+WHERE user_id = :trainee AND coach_id = :coach
 """

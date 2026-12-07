@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:forma_core/forma_core.dart';
 
+import 'screens/invite_gate.dart';
 import 'screens/shell.dart';
 
-/// شغّل مع السيرفر:  flutter run --dart-define=API_URL=http://10.0.2.2:8000
+/// شغّل مع السيرفر:  flutter run --dart-define=API_URL=https://...
+/// بدون API_URL: نسخة تجريبية (أكواد الدعوة DEMO2026 / ARCHIVE1)
 const apiUrl = String.fromEnvironment('API_URL');
 
 void main() => runApp(const TraineeApp());
@@ -19,9 +21,12 @@ class TraineeApp extends StatefulWidget {
 class _TraineeAppState extends State<TraineeApp> {
   final FormaApi? _api = apiUrl.isEmpty ? null : FormaApi(baseUrl: apiUrl);
 
+  /// null = مقفول (ما دخل بدعوة أو حساب)
+  bool? _archived;
+
   @override
   Widget build(BuildContext context) {
-    final api = _api;
+    final archived = _archived;
     return MaterialApp(
       title: 'FORMA',
       debugShowCheckedModeBanner: false,
@@ -33,9 +38,9 @@ class _TraineeAppState extends State<TraineeApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: api == null || api.isLoggedIn
-          ? TraineeShell(api: api)
-          : LoginScreen(api: api, expectedRole: 'trainee', onSuccess: () => setState(() {})),
+      home: archived == null
+          ? InviteGate(api: _api, onEnter: ({required bool archived}) => setState(() => _archived = archived))
+          : TraineeShell(api: _api, archived: archived),
     );
   }
 }

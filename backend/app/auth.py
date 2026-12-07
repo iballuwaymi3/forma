@@ -1,5 +1,5 @@
 """JWT auth + role checks (RBAC)."""
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from uuid import UUID
 
 import jwt
@@ -51,3 +51,23 @@ async def assert_coach_owns(db: AsyncSession, coach_id: UUID, trainee_id: UUID) 
         {"t": trainee_id, "c": coach_id})).first()
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "trainee not found")
+
+
+async def trainee_is_active(db: AsyncSession, trainee_id: UUID) -> bool:
+    from . import sql  # local import to avoid a cycle
+    row = (await db.execute(text(sql.TRAINEE_ACCESS),
+                            {"trainee": trainee_id, "today": date.today()})).mappings().first()
+    return bool(row and row["active"])
+
+
+async def active_trainee(u: CurrentUser = Depends(require("trainee")),
+                         db: AsyncSession = Depends(get_db)) -> CurrentUser:
+    """المتدرب اللي انتهى اشتراكه يقدر يشوف الأرشيف بس، وما يقدر يسجّل جديد."""
+    if not await trainee_is_active(db, u.id):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "archived: subscription ended")
+    return u
+
+
+async def assert_trainee_active(db: AsyncSession, trainee_id: UUID) -> None:
+    if not await trainee_is_active(db, trainee_id):
+        raise HTTPException(status.HTTP_409_CONFLICT, "trainee is archived")

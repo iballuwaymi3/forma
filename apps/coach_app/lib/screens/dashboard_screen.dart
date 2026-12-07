@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:forma_core/forma_core.dart';
 
+import 'access_screens.dart';
 import 'trainee_detail_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -18,14 +19,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<CoachDashboardData> _load() async {
     final api = widget.api;
-    if (api == null || !api.isLoggedIn) return DemoData.dashboard;
+    if (api == null || !api.isLoggedIn) {
+      // تجريبي: نشيل المتدربين اللي انتهى اشتراكهم
+      final list = DemoData.dashboard.trainees.where((t) => !DemoAccess.ended.contains(t.id)).toList();
+      return CoachDashboardData(
+          activeTrainees: list.length, estimatedInvoiceSar: monthlyFeeSar(list.length).toDouble(), trainees: list);
+    }
     return api.coachDashboard();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('لوحة المتدربين')),
+      appBar: AppBar(
+        title: const Text('لوحة المتدربين'),
+        actions: [
+          IconButton(
+            tooltip: 'الأرشيف',
+            icon: const Icon(Icons.inventory_2_outlined),
+            onPressed: () async {
+              await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ArchiveScreen(api: widget.api)));
+              setState(() => _future = _load());
+            },
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: FilledButton.icon(
+              onPressed: () => showInviteSheet(context, widget.api),
+              icon: const Icon(Icons.person_add_alt_1),
+              label: const Text('دعوة'),
+            ),
+          ),
+        ],
+      ),
       body: FutureBuilder<CoachDashboardData>(
         future: _future,
         builder: (context, snap) {
@@ -55,8 +81,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 ...d.trainees.map((t) => _TraineeTile(
                       t: t,
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                          builder: (_) => TraineeDetailScreen(trainee: t, api: widget.api))),
+                      onTap: () async {
+                        await Navigator.of(context).push(MaterialPageRoute<void>(
+                            builder: (_) => TraineeDetailScreen(trainee: t, api: widget.api)));
+                        setState(() => _future = _load());
+                      },
                     )),
               ],
             ),

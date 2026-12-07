@@ -144,6 +144,7 @@ class _TodayScreenState extends State<TodayScreen> {
       appBar: AppBar(
         title: const Text('يومك'),
         actions: [
+          if (!s.archived)
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 12),
             child: FilledButton.tonalIcon(
@@ -173,7 +174,7 @@ class _TodayScreenState extends State<TodayScreen> {
         const SizedBox(height: 12),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           OutlinedButton.icon(
-            onPressed: _syncing ? null : _syncWatch,
+            onPressed: (_syncing || s.archived) ? null : _syncWatch,
             icon: _syncing
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.watch),
@@ -181,7 +182,7 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
           const SizedBox(width: 8),
           OutlinedButton.icon(
-            onPressed: _openQuestionnaire,
+            onPressed: s.archived ? null : _openQuestionnaire,
             icon: const Icon(Icons.wb_sunny_outlined),
             label: const Text('الاستبيان الصباحي'),
           ),
@@ -191,7 +192,11 @@ class _TodayScreenState extends State<TodayScreen> {
           padding: EdgeInsets.symmetric(horizontal: 16),
           child: Text('تغذية اليوم', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         ),
-        Card(
+        AbsorbPointer(
+          absorbing: s.archived,
+          child: Opacity(
+          opacity: s.archived ? 0.45 : 1,
+          child: Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -239,6 +244,8 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
             ]),
           ),
+        ),
+        ),
         ),
       ]),
     );

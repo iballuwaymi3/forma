@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import sql
-from ..auth import CurrentUser, require
+from ..auth import CurrentUser, active_trainee
 from ..config import settings
 from ..db import get_db
 from ..schemas import AssistantIn
@@ -22,7 +22,7 @@ SYSTEM = (
 
 
 @router.post("/assistant")
-async def assistant(body: AssistantIn, u: CurrentUser = Depends(require("trainee")),
+async def assistant(body: AssistantIn, u: CurrentUser = Depends(active_trainee),
                     db: AsyncSession = Depends(get_db)):
     if not settings.gemini_api_key:
         raise HTTPException(503, "Gemini not configured")

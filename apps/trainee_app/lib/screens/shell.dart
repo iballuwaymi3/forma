@@ -15,6 +15,9 @@ class TraineeState extends ChangeNotifier {
   List<ProgramItem> program = demoProgram();
   bool female = false;
 
+  /// true = انتهى الاشتراك: عرض فقط بدون تسجيل أو تواصل
+  bool archived = false;
+
   int get todayIndex => DateTime.now().weekday % 7; // الأحد = 0
 
   List<ProgramItem> get todayItems {
@@ -26,8 +29,9 @@ class TraineeState extends ChangeNotifier {
 }
 
 class TraineeShell extends StatefulWidget {
-  const TraineeShell({super.key, this.api});
+  const TraineeShell({super.key, this.api, this.archived = false});
   final FormaApi? api;
+  final bool archived;
 
   @override
   State<TraineeShell> createState() => _TraineeShellState();
@@ -40,6 +44,7 @@ class _TraineeShellState extends State<TraineeShell> {
   @override
   void initState() {
     super.initState();
+    _state.archived = widget.archived;
     _loadLive();
   }
 
@@ -66,10 +71,33 @@ class _TraineeShellState extends State<TraineeShell> {
     final pages = [
       TodayScreen(api: widget.api, state: _state),
       WorkoutScreen(state: _state),
-      ProgressScreen(api: widget.api),
+      ProgressScreen(api: widget.api, archived: _state.archived),
     ];
     return Scaffold(
-      body: IndexedStack(index: _tab, children: pages),
+      body: Column(children: [
+        if (_state.archived)
+          Material(
+            color: FormaColors.amber.withValues(alpha: 0.18),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(children: [
+                  const Icon(Icons.inventory_2_outlined, color: FormaColors.amber),
+                  const SizedBox(width: 10),
+                  const Expanded(child: Text(archiveBannerAr, style: TextStyle(color: FormaColors.amber))),
+                ]),
+              ),
+            ),
+          ),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: _state.archived,
+            child: IndexedStack(index: _tab, children: pages),
+          ),
+        ),
+      ]),
       bottomNavigationBar: NavigationBar(
         backgroundColor: FormaColors.card,
         indicatorColor: FormaColors.emerald.withValues(alpha: 0.25),

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'access.dart';
 import 'exercises.dart';
 import 'models.dart';
 import 'nutrition.dart';
@@ -33,6 +34,19 @@ class FormaApi {
         data: {'login': login, 'password': password});
     _token = r.data!['access_token'] as String;
     return r.data!['role'] as String;
+  }
+
+  /// انضمام متدرب جديد بكود دعوة من الكابتن
+  Future<void> join({required String code, required String fullName, required String login,
+      required String password, required String gender}) async {
+    final r = await _dio.post<Map<String, dynamic>>('/auth/join', data: {
+      'code': code,
+      'full_name': fullName,
+      'login': login,
+      'password': password,
+      'gender': gender,
+    });
+    _token = r.data!['access_token'] as String;
   }
 
   // ───── Shared ─────
@@ -97,7 +111,29 @@ class FormaApi {
     return r.data!.cast<Map<String, dynamic>>();
   }
 
+  Future<Invite> createInvite({int? accessDays}) async {
+    final r = await _dio.post<Map<String, dynamic>>('/coach/invites',
+        options: _auth, data: {'access_days': accessDays});
+    return Invite(r.data!['code'] as String, DateTime.parse(r.data!['expires_at'] as String), accessDays);
+  }
+
+  Future<List<ArchivedTrainee>> archivedTrainees() async {
+    final r = await _dio.get<List<dynamic>>('/coach/trainees/archived', options: _auth);
+    return r.data!.map((e) => ArchivedTrainee.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<void> endTrainee(String traineeId) =>
+      _dio.post<void>('/coach/trainees/$traineeId/end', options: _auth);
+
+  Future<void> reactivateTrainee(String traineeId, {int? accessDays}) =>
+      _dio.post<void>('/coach/trainees/$traineeId/reactivate', options: _auth, data: {'access_days': accessDays});
+
   // ───── Trainee ─────
+  Future<AccessStatus> myStatus() async {
+    final r = await _dio.get<Map<String, dynamic>>('/trainee/status', options: _auth);
+    return AccessStatus.fromJson(r.data!);
+  }
+
   Future<List<ProgramItem>> myProgram() async {
     final r = await _dio.get<List<dynamic>>('/trainee/program', options: _auth);
     return _program(r.data!);

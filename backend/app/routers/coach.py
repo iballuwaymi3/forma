@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import sql
-from ..auth import CurrentUser, assert_coach_owns, require
+from ..auth import CurrentUser, assert_coach_owns, assert_trainee_active, require
 from ..db import get_db
 from ..engines import billing, deload, muscle
 from ..schemas import (CoachDashboard, CommissionOut, DeloadChangeOut, InvoicePreview,
@@ -71,6 +71,7 @@ async def auto_deload(trainee_id: UUID, apply: bool = False,
     changes = deload.auto_deload(items, score, injured)
 
     if apply and changes:
+        await assert_trainee_active(db, trainee_id)
         program = (await db.execute(text(sql.ACTIVE_PROGRAM),
                                     {"trainee": trainee_id, "week": wk})).scalar()
         if program is None:
@@ -91,7 +92,7 @@ async def auto_deload(trainee_id: UUID, apply: bool = False,
 
 @router.get("/billing/preview", response_model=InvoicePreview)
 async def invoice_preview(u: CurrentUser = Depends(coach_only), db: AsyncSession = Depends(get_db)):
-    n = (await db.execute(text(sql.COUNT_ACTIVE_TRAINEES), {"coach": u.id})).scalar_one()
+    n = (await db.execute(text(sql.COUNT_ACTIVE_TRAINEES), {"coach": u.id, "today": date.today()})).scalar_one()
     amount = billing.monthly_fee(n)
     vat, total = billing.with_vat(amount)
     return InvoicePreview(active_trainees=n, amount_sar=amount, vat_sar=vat, total_sar=total)

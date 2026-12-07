@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:forma_core/forma_core.dart';
 
+import 'access_screens.dart';
+
 class TraineeDetailScreen extends StatefulWidget {
-  const TraineeDetailScreen({super.key, required this.trainee, this.api});
+  const TraineeDetailScreen({super.key, required this.trainee, this.api, this.archived = false});
   final TraineeCard trainee;
   final FormaApi? api;
+
+  /// true = اشتراكه منتهي: عرض فقط
+  final bool archived;
 
   @override
   State<TraineeDetailScreen> createState() => _TraineeDetailScreenState();
@@ -97,21 +102,66 @@ class _TraineeDetailScreenState extends State<TraineeDetailScreen> {
     }
   }
 
+  Future<void> _endSubscription() async {
+    final t = widget.trainee;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('إنهاء اشتراك ${t.fullName}؟'),
+        content: const Text(
+            'بيتحوّل للأرشيف: يشوف تاريخه بس، وما يقدر يسجّل جديد ولا يتصل فيك ولا يوصله برنامج جديد. '
+            'ويطلع من فاتورتك الشهرية. تقدر ترجعه من الأرشيف متى ما بغيت.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: FormaColors.danger),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('إنهاء'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      if (_live) {
+        await widget.api!.endTrainee(t.id);
+      } else {
+        DemoAccess.ended.add(t.id);
+      }
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر إنهاء الاشتراك')));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = widget.trainee;
+    final ro = widget.archived;
     return DefaultTabController(
       length: 4,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(t.fullName),
+          title: Text(ro ? '${t.fullName} (أرشيف)' : t.fullName),
           actions: [
+            if (!ro)
             IconButton(
               tooltip: 'مكالمة',
               icon: const Icon(Icons.videocam, color: FormaColors.emerald),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => CallScreen(api: widget.api, traineeId: t.id, peerName: t.fullName))),
             ),
+            if (!ro)
+              PopupMenuButton<String>(
+                onSelected: (v) {
+                  if (v == 'end') _endSubscription();
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'end', child: Text('إنهاء الاشتراك (أرشفة)')),
+                ],
+              ),
           ],
           bottom: const TabBar(
             isScrollable: true,
@@ -124,8 +174,8 @@ class _TraineeDetailScreenState extends State<TraineeDetailScreen> {
             : _program == null
                 ? const Center(child: CircularProgressIndicator())
                 : TabBarView(children: [
-                    _MusclesTab(trainee: t, program: _program!, onDeload: _deload),
-                    _ProgramTab(program: _program!, catalog: _catalog, onAdd: _addItem),
+                    _MusclesTab(trainee: t, program: _program!, onDeload: _deload, readOnly: ro),
+                    _ProgramTab(program: _program!, catalog: _catalog, onAdd: _addItem, readOnly: ro),
                     _NutritionTab(trainee: t),
                     _ProgressTab(inbody: _inbody, photos: _photos),
                   ]),
@@ -136,10 +186,11 @@ class _TraineeDetailScreenState extends State<TraineeDetailScreen> {
 
 // ───────────────────────── العضلات ─────────────────────────
 class _MusclesTab extends StatelessWidget {
-  const _MusclesTab({required this.trainee, required this.program, required this.onDeload});
+  const _MusclesTab({required this.trainee, required this.program, required this.onDeload, this.readOnly = false});
   final TraineeCard trainee;
   final List<ProgramItem> program;
   final VoidCallback onDeload;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -151,7 +202,7 @@ class _MusclesTab extends StatelessWidget {
           leading: ReadinessBadge(score: trainee.readiness),
           title: Text(trainee.hasActiveInjury ? 'عنده إصابة نشطة' : 'لا توجد إصابات'),
           subtitle: Text('الحصص ${trainee.sessionsUsed}/${trainee.sessionsTotal}'),
-          trailing: trainee.needsAttention
+          trailing: trainee.needsAttention && !readOnly
               ? FilledButton.icon(
                   style: FilledButton.styleFrom(backgroundColor: FormaColors.danger),
                   onPressed: onDeload,
@@ -175,10 +226,11 @@ class _MusclesTab extends StatelessWidget {
 const _days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
 class _ProgramTab extends StatelessWidget {
-  const _ProgramTab({required this.program, required this.catalog, required this.onAdd});
+  const _ProgramTab({required this.program, required this.catalog, required this.onAdd, this.readOnly = false});
   final List<ProgramItem> program;
   final List<Exercise> catalog;
   final Future<void> Function(ProgramItem) onAdd;
+  final bool readOnly;
 
   Future<void> _openAdd(BuildContext context) async {
     final item = await showModalBottomSheet<ProgramItem>(
@@ -198,11 +250,13 @@ class _ProgramTab extends StatelessWidget {
     }
     final days = byDay.keys.toList()..sort();
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openAdd(context),
-        icon: const Icon(Icons.mic),
-        label: const Text('أضف تمرين'),
-      ),
+      floatingActionButton: readOnly
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _openAdd(context),
+              icon: const Icon(Icons.mic),
+              label: const Text('أضف تمرين'),
+            ),
       body: ListView(padding: const EdgeInsets.only(bottom: 96, top: 8), children: [
         for (final d in days) ...[
           Padding(

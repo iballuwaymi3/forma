@@ -12,6 +12,10 @@ on:
       - "packages/**"
       - ".github/workflows/**"
 
+concurrency:
+  group: ios-build
+  cancel-in-progress: true
+
 jobs:
   test-core:
     runs-on: ubuntu-latest

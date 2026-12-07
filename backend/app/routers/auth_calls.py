@@ -5,7 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import sql
-from ..auth import CurrentUser, create_token, current_user, pwd
+from ..auth import CurrentUser, assert_trainee_active, create_token, current_user, pwd
 from ..config import settings
 from ..db import get_db
 from ..schemas import CallTokenOut, LoginIn, TokenOut
@@ -37,6 +37,7 @@ async def call_token(trainee_id: UUID, u: CurrentUser = Depends(current_user),
     allowed = (u.role == "trainee" and u.id == trainee_id) or (u.role == "coach" and coach == u.id)
     if coach is None or not allowed:
         raise HTTPException(403, "forbidden")
+    await assert_trainee_active(db, trainee_id)
     if not settings.livekit_api_key:
         raise HTTPException(503, "LiveKit not configured")
 

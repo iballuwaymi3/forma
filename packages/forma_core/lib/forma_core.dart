@@ -1,5 +1,6 @@
 library forma_core;
 
+export 'src/access.dart';
 export 'src/api_client.dart';
 export 'src/billing.dart';
 export 'src/call_screen.dart';

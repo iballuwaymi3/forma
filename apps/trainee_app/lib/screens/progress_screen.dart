@@ -11,8 +11,9 @@ import 'package:path_provider/path_provider.dart';
 
 /// تطوري: صور الزوايا الثلاث مع طمس الوجه داخل الجهاز + قراءة ورقة InBody
 class ProgressScreen extends StatefulWidget {
-  const ProgressScreen({super.key, this.api});
+  const ProgressScreen({super.key, this.api, this.archived = false});
   final FormaApi? api;
+  final bool archived;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -125,7 +126,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
             final path = _photos[e.key];
             return Expanded(
               child: GestureDetector(
-                onTap: _busyAngle == null ? () => _capture(e.key) : null,
+                onTap: (_busyAngle == null && !widget.archived) ? () => _capture(e.key) : null,
                 child: AspectRatio(
                   aspectRatio: 3 / 4,
                   child: Container(
@@ -153,7 +154,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
         ),
         SwitchListTile(
           value: _blurFaces,
-          onChanged: (v) => setState(() => _blurFaces = v),
+          onChanged: widget.archived ? null : (v) => setState(() => _blurFaces = v),
           title: const Text('طمس الوجه تلقائياً'),
           subtitle: const Text('يتم داخل جوالك قبل الرفع، وما تطلع صورة وجهك من الجهاز',
               style: TextStyle(color: FormaColors.textSecondary, fontSize: 12)),
@@ -164,7 +165,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           child: Row(children: [
             const Expanded(child: Text('InBody', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18))),
             FilledButton.icon(
-              onPressed: _scanning ? null : _scanInBody,
+              onPressed: (_scanning || widget.archived) ? null : _scanInBody,
               icon: _scanning
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.document_scanner),

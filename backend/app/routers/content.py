@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import sql
-from ..auth import CurrentUser, assert_coach_owns, current_user, require
+from ..auth import CurrentUser, active_trainee, assert_coach_owns, assert_trainee_active, current_user, require
 from ..config import settings
 from ..db import get_db
 from ..schemas import InBodyIn, ProgramItemIn
@@ -59,6 +59,7 @@ async def coach_program(trainee_id: UUID, u: CurrentUser = Depends(coach_only), 
 async def add_item(trainee_id: UUID, body: ProgramItemIn, u: CurrentUser = Depends(coach_only),
                    db: AsyncSession = Depends(get_db)):
     await assert_coach_owns(db, u.id, trainee_id)
+    await assert_trainee_active(db, trainee_id)
     wk = week_start(date.today())
     program = (await db.execute(text(sql.ACTIVE_PROGRAM), {"trainee": trainee_id, "week": wk})).scalar()
     if program is None:
@@ -98,7 +99,7 @@ async def my_targets(u: CurrentUser = Depends(trainee_only), db: AsyncSession = 
 
 
 @router.post("/trainee/inbody", status_code=201)
-async def add_inbody(body: InBodyIn, u: CurrentUser = Depends(trainee_only), db: AsyncSession = Depends(get_db)):
+async def add_inbody(body: InBodyIn, u: CurrentUser = Depends(active_trainee), db: AsyncSession = Depends(get_db)):
     await db.execute(text(sql.INBODY_INSERT), {
         "trainee": u.id, "d": body.scanned_on, "w": body.weight_kg,
         "m": body.muscle_mass_kg, "f": body.body_fat_pct})
@@ -109,7 +110,7 @@ async def add_inbody(body: InBodyIn, u: CurrentUser = Depends(trainee_only), db:
 async def upload_photo(angle: str = Form(..., pattern="^(front|side|back)$"),
                        face_blurred: bool = Form(False),
                        file: UploadFile = File(...),
-                       u: CurrentUser = Depends(trainee_only), db: AsyncSession = Depends(get_db)):
+                       u: CurrentUser = Depends(active_trainee), db: AsyncSession = Depends(get_db)):
     data = await file.read(MAX_PHOTO_BYTES + 1)
     if len(data) > MAX_PHOTO_BYTES:
         raise HTTPException(413, "photo too large")

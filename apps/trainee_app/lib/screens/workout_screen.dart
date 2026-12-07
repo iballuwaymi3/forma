@@ -72,10 +72,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     leading: Checkbox(
                       value: p.done,
                       activeColor: FormaColors.emerald,
-                      onChanged: (v) {
-                        p.done = v ?? false;
-                        s.update();
-                      },
+                      onChanged: s.archived
+                          ? null
+                          : (v) {
+                              p.done = v ?? false;
+                              s.update();
+                            },
                     ),
                     title: Text(p.exercise.nameAr,
                         style: TextStyle(decoration: p.done ? TextDecoration.lineThrough : null)),
