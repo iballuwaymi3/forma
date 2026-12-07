@@ -24,6 +24,6 @@ async def log_readiness(body: ReadinessIn, u: CurrentUser = Depends(trainee_only
 async def log_nutrition(body: NutritionIn, u: CurrentUser = Depends(trainee_only),
                         db: AsyncSession = Depends(get_db)):
     await db.execute(text(sql.UPSERT_NUTRITION), {
-        "t": u.id, "d": body.log_date, "p": body.protein_ok,
-        "c": body.calories_ok, "w": body.water_ok})
+        "t": u.id, "d": body.log_date, "p": body.protein_g, "c": body.carbs_g,
+        "f": body.fat_g, "kcal": body.calories, "water": body.water_ml})
     await db.commit()

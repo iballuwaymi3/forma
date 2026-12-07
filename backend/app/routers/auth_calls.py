@@ -21,6 +21,14 @@ async def login(body: LoginIn, db: AsyncSession = Depends(get_db)):
     return TokenOut(access_token=create_token(row["id"], row["role"]), role=row["role"])
 
 
+@router.post("/calls/me/token", response_model=CallTokenOut)
+async def my_call_token(u: CurrentUser = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    """المتدرب يتصل بكابتنه."""
+    if u.role != "trainee":
+        raise HTTPException(403, "forbidden")
+    return await call_token(u.id, u, db)
+
+
 @router.post("/calls/{trainee_id}/token", response_model=CallTokenOut)
 async def call_token(trainee_id: UUID, u: CurrentUser = Depends(current_user),
                      db: AsyncSession = Depends(get_db)):

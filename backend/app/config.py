@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     livekit_api_key: str = ""
     livekit_api_secret: str = ""
     gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    storage_dir: str = "storage"          # S3 (الدمام) لاحقاً؛ الحين مجلد محلي
+    public_base_url: str = "http://localhost:8000"
 
 
 settings = Settings()

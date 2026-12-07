@@ -61,9 +61,30 @@ class ReadinessIn(BaseModel):
 
 class NutritionIn(BaseModel):
     log_date: date
-    protein_ok: bool = False
-    calories_ok: bool = False
-    water_ok: bool = False
+    protein_g: int = Field(default=0, ge=0, le=1000)
+    carbs_g: int = Field(default=0, ge=0, le=2000)
+    fat_g: int = Field(default=0, ge=0, le=1000)
+    calories: int = Field(default=0, ge=0, le=15000)
+    water_ml: int = Field(default=0, ge=0, le=10000)
+
+
+class ProgramItemIn(BaseModel):
+    exercise_id: UUID
+    sets: int = Field(ge=1, le=20)
+    reps: str = Field(min_length=1, max_length=20)
+    weight_kg: float | None = Field(default=None, ge=0, le=1000)
+    day_index: int = Field(default=0, ge=0, le=6)
+
+
+class InBodyIn(BaseModel):
+    scanned_on: date
+    weight_kg: float | None = Field(default=None, gt=0, lt=400)
+    muscle_mass_kg: float | None = Field(default=None, gt=0, lt=200)
+    body_fat_pct: float | None = Field(default=None, ge=0, le=80)
+
+
+class AssistantIn(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
 
 
 class InvoicePreview(BaseModel):

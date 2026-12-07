@@ -10,3 +10,4 @@ livekit-api==0.8.*
 alembic==1.14.*
 httpx==0.28.*
 pytest==8.*
+python-multipart==0.0.*

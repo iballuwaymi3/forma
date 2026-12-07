@@ -10,7 +10,11 @@ FROM trainee_profiles tp
 JOIN users u ON u.id = tp.user_id
 LEFT JOIN readiness_logs r ON r.trainee_id = u.id AND r.log_date = :today
 LEFT JOIN LATERAL (
-    SELECT count(*) FILTER (WHERE protein_ok AND calories_ok) AS ok_days
+    SELECT count(*) FILTER (
+             WHERE nl.protein_g >= COALESCE(tp.protein_target_g, 160) * 0.9
+               AND nl.calories BETWEEN COALESCE(tp.calories_target, 2270) * 0.9
+                                   AND COALESCE(tp.calories_target, 2270) * 1.1
+           ) AS ok_days
     FROM nutrition_daily_logs nl
     WHERE nl.trainee_id = u.id AND nl.log_date > :today - 7 AND nl.log_date <= :today
 ) n ON true
@@ -59,11 +63,11 @@ SET score = EXCLUDED.score, sleep_hours = EXCLUDED.sleep_hours,
 """
 
 UPSERT_NUTRITION = """
-INSERT INTO nutrition_daily_logs (trainee_id, log_date, protein_ok, calories_ok, water_ok)
-VALUES (:t, :d, :p, :c, :w)
+INSERT INTO nutrition_daily_logs (trainee_id, log_date, protein_g, carbs_g, fat_g, calories, water_ml)
+VALUES (:t, :d, :p, :c, :f, :kcal, :water)
 ON CONFLICT (trainee_id, log_date) DO UPDATE
-SET protein_ok = EXCLUDED.protein_ok, calories_ok = EXCLUDED.calories_ok,
-    water_ok = EXCLUDED.water_ok
+SET protein_g = EXCLUDED.protein_g, carbs_g = EXCLUDED.carbs_g, fat_g = EXCLUDED.fat_g,
+    calories = EXCLUDED.calories, water_ml = EXCLUDED.water_ml
 """
 
 COUNT_ACTIVE_TRAINEES = """
@@ -89,4 +93,70 @@ TRAINEE_COACH = "SELECT coach_id FROM trainee_profiles WHERE user_id = :trainee"
 LOGIN = """
 SELECT id, role::text, password_hash FROM users
 WHERE (phone = :login OR email = :login) AND is_active
+"""
+
+EXERCISES = """
+SELECT id::text, name_ar, name_en, primary_muscles::text[] AS primary_muscles,
+       secondary_muscles::text[] AS secondary_muscles, video_male_url, video_female_url,
+       COALESCE(safety_cue, '') AS safety_cue
+FROM exercises ORDER BY name_ar
+"""
+
+PROGRAM_ITEMS = """
+SELECT wi.id::text, wi.sets, wi.reps, wi.weight_kg, wi.day_index, (wi.done_on = :today) AS done,
+       json_build_object(
+         'id', e.id::text, 'name_ar', e.name_ar, 'name_en', e.name_en,
+         'primary_muscles', e.primary_muscles::text[], 'secondary_muscles', e.secondary_muscles::text[],
+         'video_male_url', e.video_male_url, 'video_female_url', e.video_female_url,
+         'safety_cue', COALESCE(e.safety_cue, '')) AS exercise
+FROM workout_programs p
+JOIN workout_items wi ON wi.program_id = p.id
+JOIN exercises e ON e.id = wi.exercise_id
+WHERE p.trainee_id = :trainee AND p.is_active AND p.week_start = :week
+ORDER BY wi.day_index, wi.position
+"""
+
+CREATE_PROGRAM = """
+INSERT INTO workout_programs (trainee_id, coach_id, title, week_start)
+VALUES (:trainee, :coach, :title, :week) RETURNING id
+"""
+
+INSERT_ITEM = """
+INSERT INTO workout_items (program_id, exercise_id, day_index, position, sets, reps, weight_kg)
+VALUES (:program, CAST(:exercise AS uuid), :day,
+        (SELECT COALESCE(max(position), -1) + 1 FROM workout_items WHERE program_id = :program AND day_index = :day),
+        :sets, :reps, :weight)
+RETURNING id::text
+"""
+
+INBODY_LIST = """
+SELECT scanned_on, weight_kg, muscle_mass_kg, body_fat_pct
+FROM inbody_scans WHERE trainee_id = :trainee ORDER BY scanned_on
+"""
+
+INBODY_INSERT = """
+INSERT INTO inbody_scans (trainee_id, scanned_on, weight_kg, muscle_mass_kg, body_fat_pct)
+VALUES (:trainee, :d, :w, :m, :f)
+"""
+
+PHOTOS_LIST = """
+SELECT angle::text, week_start, storage_key FROM progress_photos
+WHERE trainee_id = :trainee ORDER BY week_start, angle
+"""
+
+PHOTO_UPSERT = """
+INSERT INTO progress_photos (trainee_id, week_start, angle, face_blurred, storage_key)
+VALUES (:trainee, :week, CAST(:angle AS photo_angle), :blurred, :key)
+ON CONFLICT (trainee_id, week_start, angle) DO UPDATE
+SET face_blurred = EXCLUDED.face_blurred, storage_key = EXCLUDED.storage_key, uploaded_at = now()
+"""
+
+TRAINEE_TARGETS = """
+SELECT protein_target_g, carbs_target_g, fat_target_g, calories_target, water_target_ml, gender::text
+FROM trainee_profiles WHERE user_id = :trainee
+"""
+
+TODAY_NUTRITION = """
+SELECT protein_g, carbs_g, fat_g, calories, water_ml FROM nutrition_daily_logs
+WHERE trainee_id = :trainee AND log_date = :today
 """
