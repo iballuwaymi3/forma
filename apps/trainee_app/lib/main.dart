@@ -40,7 +40,15 @@ class _TraineeAppState extends State<TraineeApp> {
       ],
       home: archived == null
           ? InviteGate(api: _api, onEnter: ({required bool archived}) => setState(() => _archived = archived))
-          : TraineeShell(api: _api, archived: archived),
+          : TraineeShell(
+              key: ValueKey(archived),
+              api: _api,
+              archived: archived,
+              onLogout: () {
+                _api?.logout();
+                setState(() => _archived = null);
+              },
+            ),
     );
   }
 }

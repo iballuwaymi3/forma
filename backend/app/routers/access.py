@@ -81,6 +81,15 @@ async def my_status(u: CurrentUser = Depends(require("trainee")), db: AsyncSessi
         "access_ends_on": row["access_ends_on"].isoformat() if row["access_ends_on"] else None,
         "ended_at": row["ended_at"].isoformat() if row["ended_at"] else None,
         "coach_name": row["coach_name"],
+        "full_name": row["full_name"],
+        "email": row["email"],
+        "phone": row["phone"],
+        "gender": row["gender"],
+        "birth_date": row["birth_date"].isoformat() if row["birth_date"] else None,
+        "goals": row["goals"],
+        "sessions_used": row["sessions_used"],
+        "sessions_total": row["sessions_total"],
+        "joined_at": row["joined_at"].date().isoformat() if row["joined_at"] else None,
     }
 
 

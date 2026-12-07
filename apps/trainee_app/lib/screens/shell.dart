@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:forma_core/forma_core.dart';
 
+import 'profile_screen.dart';
 import 'progress_screen.dart';
 import 'today_screen.dart';
 import 'workout_screen.dart';
@@ -18,6 +19,9 @@ class TraineeState extends ChangeNotifier {
   /// true = انتهى الاشتراك: عرض فقط بدون تسجيل أو تواصل
   bool archived = false;
 
+  /// بيانات الحساب والاشتراك من السيرفر (null = تجريبي)
+  AccessStatus? status;
+
   int get todayIndex => DateTime.now().weekday % 7; // الأحد = 0
 
   List<ProgramItem> get todayItems {
@@ -29,9 +33,10 @@ class TraineeState extends ChangeNotifier {
 }
 
 class TraineeShell extends StatefulWidget {
-  const TraineeShell({super.key, this.api, this.archived = false});
+  const TraineeShell({super.key, this.api, this.archived = false, this.onLogout});
   final FormaApi? api;
   final bool archived;
+  final VoidCallback? onLogout;
 
   @override
   State<TraineeShell> createState() => _TraineeShellState();
@@ -52,11 +57,15 @@ class _TraineeShellState extends State<TraineeShell> {
     final api = widget.api;
     if (api == null || !api.isLoggedIn) return;
     try {
+      _state.status = await api.myStatus();
+      _state.update();
+    } catch (_) {}
+    try {
       _state.program = await api.myProgram();
       _state.targets = await api.myTargets();
       _state.update();
     } catch (_) {
-      // نبقى على البيانات التجريبية إذا فشل التحميل
+      // نبقى على البيانات التجريبية إذا فشل التحميل (أو الحساب في الأرشيف)
     }
   }
 
@@ -70,8 +79,9 @@ class _TraineeShellState extends State<TraineeShell> {
   Widget build(BuildContext context) {
     final pages = [
       TodayScreen(api: widget.api, state: _state),
-      WorkoutScreen(state: _state),
-      ProgressScreen(api: widget.api, archived: _state.archived),
+      WorkoutScreen(api: widget.api, state: _state),
+      ProgressScreen(api: widget.api, state: _state),
+      ProfileScreen(api: widget.api, state: _state, onLogout: widget.onLogout),
     ];
     return Scaffold(
       body: Column(children: [
@@ -109,6 +119,8 @@ class _TraineeShellState extends State<TraineeShell> {
               icon: Icon(Icons.fitness_center_outlined), selectedIcon: Icon(Icons.fitness_center), label: 'تماريني'),
           NavigationDestination(
               icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'تطوري'),
+          NavigationDestination(
+              icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
         ],
       ),
     );

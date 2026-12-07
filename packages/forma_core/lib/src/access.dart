@@ -10,18 +10,78 @@ class Invite {
 }
 
 class AccessStatus {
-  const AccessStatus({required this.active, this.accessEndsOn, this.endedAt, this.coachName});
+  const AccessStatus({
+    required this.active,
+    this.accessEndsOn,
+    this.endedAt,
+    this.coachName,
+    this.fullName,
+    this.email,
+    this.phone,
+    this.gender,
+    this.birthDate,
+    this.goals,
+    this.sessionsUsed = 0,
+    this.sessionsTotal = 0,
+    this.joinedAt,
+  });
   final bool active;
   final DateTime? accessEndsOn;
   final DateTime? endedAt;
   final String? coachName;
+  // بيانات المتدرب (صفحة حسابي)
+  final String? fullName;
+  final String? email;
+  final String? phone;
+  final String? gender; // male / female
+  final DateTime? birthDate;
+  final String? goals;
+  final int sessionsUsed;
+  final int sessionsTotal;
+  final DateTime? joinedAt;
+
+  static DateTime? _d(Object? v) => v == null ? null : DateTime.parse(v as String);
 
   factory AccessStatus.fromJson(Map<String, dynamic> j) => AccessStatus(
         active: j['active'] as bool,
-        accessEndsOn: j['access_ends_on'] == null ? null : DateTime.parse(j['access_ends_on'] as String),
-        endedAt: j['ended_at'] == null ? null : DateTime.parse(j['ended_at'] as String),
+        accessEndsOn: _d(j['access_ends_on']),
+        endedAt: _d(j['ended_at']),
         coachName: j['coach_name'] as String?,
+        fullName: j['full_name'] as String?,
+        email: j['email'] as String?,
+        phone: j['phone'] as String?,
+        gender: j['gender'] as String?,
+        birthDate: _d(j['birth_date']),
+        goals: j['goals'] as String?,
+        sessionsUsed: (j['sessions_used'] as num?)?.toInt() ?? 0,
+        sessionsTotal: (j['sessions_total'] as num?)?.toInt() ?? 0,
+        joinedAt: _d(j['joined_at']),
       );
+
+  /// كم يوم باقي على نهاية الاشتراك (null = مفتوح)
+  int? daysLeft(DateTime today) {
+    final e = accessEndsOn;
+    if (e == null) return null;
+    final t = DateTime(today.year, today.month, today.day);
+    return DateTime(e.year, e.month, e.day).difference(t).inDays;
+  }
+}
+
+/// بيانات تجريبية لصفحة حسابي (بدون سيرفر)
+AccessStatus demoStatus({required bool archived}) {
+  final now = DateTime.now();
+  return AccessStatus(
+    active: !archived,
+    accessEndsOn: archived ? now.subtract(const Duration(days: 3)) : now.add(const Duration(days: 24)),
+    coachName: 'كابتن سعد',
+    fullName: 'متدرب تجريبي',
+    phone: '05xxxxxxxx',
+    gender: 'male',
+    goals: 'نزول دهون وبناء عضل',
+    sessionsUsed: 9,
+    sessionsTotal: 12,
+    joinedAt: now.subtract(const Duration(days: 40)),
+  );
 }
 
 class ArchivedTrainee {

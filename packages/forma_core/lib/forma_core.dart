@@ -12,6 +12,7 @@ export 'src/models.dart';
 export 'src/muscle_engine.dart';
 export 'src/nutrition.dart';
 export 'src/progress.dart';
+export 'src/terms.dart';
 export 'src/theme.dart';
 export 'src/video_view.dart';
 export 'src/voice_input.dart';

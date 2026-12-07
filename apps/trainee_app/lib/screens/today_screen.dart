@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:forma_core/forma_core.dart';
 import 'package:health/health.dart';
 
-import 'coach_screen.dart';
+import 'coach_button.dart';
 import 'shell.dart';
 
 /// اليوم: الجاهزية (ساعة ذكية أو استبيان) + تسجيل التغذية بالأرقام + الماء بالسحب
@@ -143,22 +143,7 @@ class _TodayScreenState extends State<TodayScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('يومك'),
-        actions: [
-          if (!s.archived)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 12),
-            child: FilledButton.tonalIcon(
-              style: FilledButton.styleFrom(
-                backgroundColor: FormaColors.emerald.withValues(alpha: 0.18),
-                foregroundColor: FormaColors.emerald,
-              ),
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => CoachScreen(api: widget.api, state: widget.state))),
-              icon: const Icon(Icons.support_agent),
-              label: const Text('الكابتن'),
-            ),
-          ),
-        ],
+        actions: coachActions(context, api: widget.api, state: s),
       ),
       body: ListView(padding: const EdgeInsets.symmetric(vertical: 16), children: [
         Center(child: ReadinessRing(score: s.readiness)),

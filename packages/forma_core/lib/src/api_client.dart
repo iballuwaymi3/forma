@@ -25,6 +25,9 @@ class FormaApi {
   String? _token;
 
   bool get isLoggedIn => _token != null;
+
+  /// تسجيل الخروج (يمسح التوكن من الذاكرة)
+  void logout() => _token = null;
   String get baseUrl => _dio.options.baseUrl;
 
   Options get _auth => Options(headers: {'Authorization': 'Bearer $_token'});

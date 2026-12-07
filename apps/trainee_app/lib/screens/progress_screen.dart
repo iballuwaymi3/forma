@@ -9,11 +9,15 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'coach_button.dart';
+import 'shell.dart';
+
 /// تطوري: صور الزوايا الثلاث مع طمس الوجه داخل الجهاز + قراءة ورقة InBody
 class ProgressScreen extends StatefulWidget {
-  const ProgressScreen({super.key, this.api, this.archived = false});
+  const ProgressScreen({super.key, this.api, required this.state});
   final FormaApi? api;
-  final bool archived;
+  final TraineeState state;
+  bool get archived => state.archived;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -115,7 +119,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final last = _inbody.isNotEmpty ? _inbody.last : null;
     final first = _inbody.isNotEmpty ? _inbody.first : null;
     return Scaffold(
-      appBar: AppBar(title: const Text('تطوري')),
+      appBar: AppBar(title: const Text('تطوري'), actions: coachActions(context, api: widget.api, state: widget.state)),
       body: ListView(padding: const EdgeInsets.all(8), children: [
         const Padding(
           padding: EdgeInsets.all(8),

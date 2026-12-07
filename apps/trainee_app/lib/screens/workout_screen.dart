@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:forma_core/forma_core.dart';
 
+import 'coach_button.dart';
 import 'shell.dart';
 
 const _days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
 /// تمارين اليوم: تعليم الإنجاز + فتح الفيديو وتعليمات الأمان
 class WorkoutScreen extends StatefulWidget {
-  const WorkoutScreen({super.key, required this.state});
+  const WorkoutScreen({super.key, this.api, required this.state});
+  final FormaApi? api;
   final TraineeState state;
 
   @override
@@ -28,7 +30,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         final items = s.program.where((p) => p.dayIndex == selected).toList();
         final done = items.where((i) => i.done).length;
         return Scaffold(
-          appBar: AppBar(title: const Text('تماريني')),
+          appBar: AppBar(
+              title: const Text('تماريني'), actions: coachActions(context, api: widget.api, state: widget.state)),
           body: ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
             SizedBox(
               height: 48,

@@ -61,4 +61,23 @@ void main() {
     l.caloriesOverride = 3000;
     expect(isAdherentDay(l, const NutritionTargets(proteinG: 160, calories: 2270)), isFalse);
   });
+
+  test('AccessStatus: بيانات حسابي + الأيام المتبقية', () {
+    final st = AccessStatus.fromJson({
+      'active': true,
+      'access_ends_on': '2026-12-31',
+      'coach_name': 'سعد',
+      'full_name': 'علي',
+      'phone': '0500000000',
+      'gender': 'male',
+      'sessions_used': 3,
+      'sessions_total': 12,
+      'joined_at': '2026-12-01',
+    });
+    expect(st.fullName, 'علي');
+    expect(st.sessionsTotal, 12);
+    expect(st.daysLeft(DateTime(2026, 12, 7, 22)), 24);
+    expect(AccessStatus.fromJson({'active': false}).daysLeft(DateTime(2026)), isNull);
+    expect(termsAr.length, greaterThan(5));
+  });
 }

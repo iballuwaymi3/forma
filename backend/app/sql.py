@@ -162,8 +162,10 @@ WHERE trainee_id = :trainee AND log_date = :today
 """
 
 TRAINEE_ACCESS = """
-SELECT (tp.is_active AND (tp.access_ends_on IS NULL OR tp.access_ends_on >= :today)) AS active, tp.access_ends_on, tp.ended_at, u.full_name AS coach_name, tp.coach_id
-FROM trainee_profiles tp LEFT JOIN users u ON u.id = tp.coach_id
+SELECT me.full_name, me.email, me.phone, me.created_at AS joined_at, tp.gender, tp.birth_date, tp.goals,
+       tp.sessions_used, tp.sessions_total,
+       (tp.is_active AND (tp.access_ends_on IS NULL OR tp.access_ends_on >= :today)) AS active, tp.access_ends_on, tp.ended_at, u.full_name AS coach_name, tp.coach_id
+FROM trainee_profiles tp JOIN users me ON me.id = tp.user_id LEFT JOIN users u ON u.id = tp.coach_id
 WHERE tp.user_id = :trainee
 """
 
