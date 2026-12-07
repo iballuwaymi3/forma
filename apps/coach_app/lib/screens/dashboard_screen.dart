@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:forma_core/forma_core.dart';
 
-import 'muscle_screen.dart';
+import 'trainee_detail_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, this.api});
@@ -56,7 +56,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ...d.trainees.map((t) => _TraineeTile(
                       t: t,
                       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                          builder: (_) => MuscleScreen(trainee: t, api: widget.api))),
+                          builder: (_) => TraineeDetailScreen(trainee: t, api: widget.api))),
                     )),
               ],
             ),

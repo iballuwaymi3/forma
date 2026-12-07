@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:forma_core/forma_core.dart';
 
-import 'screens/dashboard_screen.dart';
+import 'screens/shell.dart';
 
 /// شغّل مع السيرفر:  flutter run --dart-define=API_URL=http://10.0.2.2:8000
 /// بدون API_URL يشتغل بالبيانات التجريبية مباشرة.
@@ -35,7 +35,7 @@ class _CoachAppState extends State<CoachApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
       home: api == null || api.isLoggedIn
-          ? DashboardScreen(api: api)
+          ? CoachShell(api: api)
           : LoginScreen(api: api, expectedRole: 'coach', onSuccess: () => setState(() {})),
     );
   }

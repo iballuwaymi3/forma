@@ -1,6 +1,6 @@
 name: forma_core
-description: Shared models, engines, theme and API client for FORMA apps.
-version: 0.1.0
+description: Shared models, engines, theme, widgets and API client for FORMA apps.
+version: 0.2.0
 publish_to: none
 
 environment:
@@ -11,6 +11,9 @@ dependencies:
   flutter:
     sdk: flutter
   dio: ^5.7.0
+  video_player: ^2.9.0
+  livekit_client: ^2.4.0
+  speech_to_text: ^7.0.0
 
 dev_dependencies:
   flutter_test:

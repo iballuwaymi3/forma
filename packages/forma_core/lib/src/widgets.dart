@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'muscle_engine.dart';
 import 'theme.dart';
 
 /// مؤشر الجاهزية الدائري
@@ -74,6 +75,49 @@ class ReadinessBadge extends StatelessWidget {
       ),
       child: Text(score == null ? 'بدون تقييم' : '$score%',
           style: TextStyle(color: c, fontWeight: FontWeight.w600)),
+    );
+  }
+}
+
+/// بطاقة عضلة واحدة: الجولات الفعّالة + شريط + تشخيص
+class MuscleCard extends StatelessWidget {
+  const MuscleCard({super.key, required this.volume});
+  final MuscleVolume volume;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = volume;
+    final c = switch (m.status) {
+      MuscleStatus.optimal => FormaColors.emerald,
+      MuscleStatus.overload => FormaColors.danger,
+      _ => FormaColors.amber,
+    };
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+                child: Text(muscleNamesAr[m.muscle] ?? m.muscle,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
+            Text('${m.effective.toStringAsFixed(1)} جولة', style: TextStyle(color: c, fontWeight: FontWeight.bold)),
+          ]),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+                value: m.progress, minHeight: 8, color: c, backgroundColor: FormaColors.cardRaised),
+          ),
+          const SizedBox(height: 6),
+          Text('مباشر ${m.direct.toStringAsFixed(1)} · غير مباشر ${m.indirect.toStringAsFixed(1)}',
+              style: const TextStyle(color: FormaColors.textSecondary, fontSize: 12)),
+          const SizedBox(height: 4),
+          Text('• ${statusMessageAr(m.status)}', style: TextStyle(color: c, fontSize: 13)),
+          if (m.overlapWarning)
+            const Text('• تداخل: أغلب التحفيز غير مباشر من التمارين المركبة، أضف تمريناً مباشراً',
+                style: TextStyle(color: FormaColors.amber, fontSize: 13)),
+        ]),
+      ),
     );
   }
 }

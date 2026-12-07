@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:forma_core/forma_core.dart';
 
-import 'screens/today_screen.dart';
+import 'screens/shell.dart';
 
 /// شغّل مع السيرفر:  flutter run --dart-define=API_URL=http://10.0.2.2:8000
 const apiUrl = String.fromEnvironment('API_URL');
@@ -34,7 +34,7 @@ class _TraineeAppState extends State<TraineeApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
       home: api == null || api.isLoggedIn
-          ? TodayScreen(api: api)
+          ? TraineeShell(api: api)
           : LoginScreen(api: api, expectedRole: 'trainee', onSuccess: () => setState(() {})),
     );
   }

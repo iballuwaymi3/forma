@@ -7,9 +7,28 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths:
+      - "apps/**"
+      - "packages/**"
+      - ".github/workflows/**"
 
 jobs:
+  test-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Test forma_core
+        working-directory: packages/forma_core
+        run: |
+          flutter pub get
+          flutter test
+
   ios:
+    needs: test-core
     runs-on: macos-latest
     strategy:
       fail-fast: false
@@ -33,8 +52,28 @@ jobs:
             rm -f test/widget_test.dart
           fi
 
+      - name: iOS settings (min version + permissions)
+        run: |
+          # ML Kit يحتاج iOS 15.5 أو أعلى
+          sed -i '' "s/^# *platform :ios.*/platform :ios, '15.5'/" ios/Podfile
+          grep -q "^platform :ios" ios/Podfile || sed -i '' "1s/^/platform :ios, '15.5'\n/" ios/Podfile
+          sed -i '' "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.5;/g" ios/Runner.xcodeproj/project.pbxproj
+          P=ios/Runner/Info.plist
+          add() { /usr/libexec/PlistBuddy -c "Delete :$1" "$P" 2>/dev/null || true; /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$P"; }
+          add CFBundleDisplayName "${{ matrix.app == 'coach_app' && 'FORMA Coach' || 'FORMA' }}"
+          add NSCameraUsageDescription "للمكالمات بالفيديو وتصوير صور التطور وورقة InBody"
+          add NSMicrophoneUsageDescription "للمكالمات الصوتية والإملاء الصوتي"
+          add NSSpeechRecognitionUsageDescription "لتحويل كلامك إلى نص"
+          add NSPhotoLibraryUsageDescription "لاختيار صور التطور وورقة InBody"
+          add NSHealthShareUsageDescription "لقراءة النوم وHRV من ساعتك وحساب جاهزيتك"
+          add NSHealthUpdateUsageDescription "لحفظ بيانات التمرين"
+          /usr/libexec/PlistBuddy -c "Print" "$P" | head -60
+
       - name: Get packages
         run: flutter pub get
+
+      - name: Analyze (errors only)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build (no codesign)
         env:
