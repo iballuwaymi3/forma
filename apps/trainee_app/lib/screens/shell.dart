@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:forma_core/forma_core.dart';
 
-import 'coach_screen.dart';
 import 'progress_screen.dart';
 import 'today_screen.dart';
 import 'workout_screen.dart';
@@ -68,7 +67,6 @@ class _TraineeShellState extends State<TraineeShell> {
       TodayScreen(api: widget.api, state: _state),
       WorkoutScreen(state: _state),
       ProgressScreen(api: widget.api),
-      CoachScreen(api: widget.api, state: _state),
     ];
     return Scaffold(
       body: IndexedStack(index: _tab, children: pages),
@@ -83,8 +81,6 @@ class _TraineeShellState extends State<TraineeShell> {
               icon: Icon(Icons.fitness_center_outlined), selectedIcon: Icon(Icons.fitness_center), label: 'تماريني'),
           NavigationDestination(
               icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'تطوري'),
-          NavigationDestination(
-              icon: Icon(Icons.support_agent_outlined), selectedIcon: Icon(Icons.support_agent), label: 'الكابتن'),
         ],
       ),
     );
